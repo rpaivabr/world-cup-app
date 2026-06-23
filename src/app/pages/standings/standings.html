@@ -1,0 +1,5 @@
+@if (api.standings.isLoading()) {
+<p>Carregando...</p>
+} @else {
+<pre>{{ api.standings.value() | json }}</pre>
+}

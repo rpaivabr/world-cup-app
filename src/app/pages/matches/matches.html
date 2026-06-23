@@ -1,0 +1,5 @@
+@if (api.matches.isLoading()) {
+<p>Carregando...</p>
+} @else {
+<pre>{{ api.matches.value() | json }}</pre>
+}

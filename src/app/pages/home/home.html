@@ -1,0 +1,35 @@
+@if (isLoading()) {
+<p>Carregando...</p>
+} @else {
+<h2>Live now</h2>
+@for (liveMatch of live(); track liveMatch.fixture.id) {
+<div
+    style="display: flex; align-items: center; gap: 10px; width: 100%; justify-content: space-between; padding: 20px 40px;">
+    <img [src]="getFlag(liveMatch.teams.home.id)" width="20" />
+    <p>{{ getCode(liveMatch.teams.home.id)}}</p>
+    <span>{{ liveMatch.goals.home }}</span>
+    <span>-</span>
+    <span>{{ liveMatch.goals.away }}</span>
+    <img [src]="getFlag(liveMatch.teams.away.id)" width="20" />
+    <p>{{ getCode(liveMatch.teams.away.id) }}</p>
+</div>
+}
+<select (change)="dateSelected.set(dateSelect.value)" #dateSelect>
+    @for (date of dates(); track date) {
+    <option [value]="date" [selected]="date === dateSelected()">{{date}}</option>
+    }
+</select>
+<h2>Today Maches: {{ dateSelected() }}</h2>
+@for (match of todayMatches(); track match.fixture.id) {
+<div
+    style="display: flex; align-items: center; gap: 10px; width: 100%; justify-content: space-between; padding: 20px 40px;">
+    <img [src]="getFlag(match.teams.home.id)" width="20" />
+    <p>{{ getCode(match.teams.home.id)}}</p>
+    <span>{{ match.goals.home }}</span>
+    <span>-</span>
+    <span>{{ match.goals.away }}</span>
+    <img [src]="getFlag(match.teams.away.id)" width="20" />
+    <p>{{ getCode(match.teams.away.id) }}</p>
+</div>
+}
+}
