@@ -1,5 +1,325 @@
-@if (api.matches.isLoading()) {
-<p>Carregando...</p>
-} @else {
-<pre>{{ api.matches.value() | json }}</pre>
+<!-- Viewport Goal Overlay Animation -->
+@if (isGoalOverlayActive()) {
+<div class="goal-splash-overlay">
+  <div class="goal-splash-content animate-pulse">
+    <h1 class="goal-splash-title">GOAL!</h1>
+    <div class="goal-splash-teams">
+      <span class="team">{{ lastGoalDetails()?.homeTeam }}</span>
+      <span class="score font-score-display">{{ lastGoalDetails()?.homeScore }} - {{ lastGoalDetails()?.awayScore
+        }}</span>
+      <span class="team">{{ lastGoalDetails()?.awayTeam }}</span>
+    </div>
+  </div>
+</div>
 }
+
+<div class="matches-container">
+
+  <!-- Spotlight Featured Live Match (Bento Header) -->
+  <section class="live-spotlight">
+    <div class="spotlight-card" (click)="openMatchDetails(simulatedLiveMatch())">
+      <div class="spotlight-bg-overlay">
+        <img
+          src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxe7p6WoEIWDlBIfcyTmRbI4Xxo3J2DlAXM72KHg74xHg5MNDSjMUyGOI7trzJIZkqcCt3u3Ks4yHWuDx0CztvpsxfH_Y-egfsO38LKET1wBpI1YW5XgH1i6v5fXIEk0ijURQHoBT4PuHajw4nedfTlnGzgFiYhgeDie4CUAnRzJJMAE6DciZ8SEnmsinF6pJlQRu6l2rMGa-Dt_r8mx0hFZ2he5WiNx1FgqOJhRajZnECM15LFBKGe7cGZ0G37UloHGKZmg3SgTo"
+          alt="Futuristic Stadium" class="spotlight-bg-img" />
+      </div>
+      <div class="spotlight-content">
+        <div class="live-tag">
+          <span class="live-dot pulse-red"></span>
+          <span class="font-label-caps live-text">{{ simulatedLiveMatch().fixture.status.elapsed }}' • LIVE</span>
+        </div>
+        <div class="spotlight-fixture">
+          <!-- Home -->
+          <div class="spotlight-team">
+            <div class="team-badge-circle">
+              @if (simulatedLiveMatch().teams.home) {
+              <img [src]="getFlag(simulatedLiveMatch().teams.home.id)" [alt]="simulatedLiveMatch().teams.home.name"
+                class="team-logo" />
+              } @else {
+              <span class="material-symbols-outlined default-logo">sports_soccer</span>
+              }
+            </div>
+            <span class="font-headline-md team-code">{{ simulatedLiveMatch().teams.home.name | slice:0:3 }}</span>
+          </div>
+
+          <!-- Score -->
+          <div class="spotlight-score font-score-display">
+            {{ simulatedLiveMatch().goals.home }} - {{ simulatedLiveMatch().goals.away }}
+          </div>
+
+          <!-- Away -->
+          <div class="spotlight-team">
+            <div class="team-badge-circle">
+              @if (simulatedLiveMatch().teams.away) {
+              <img [src]="getFlag(simulatedLiveMatch().teams.away.id)" [alt]="simulatedLiveMatch().teams.away.name"
+                class="team-logo" />
+              } @else {
+              <span class="material-symbols-outlined default-logo">sports_soccer</span>
+              }
+            </div>
+            <span class="font-headline-md team-code">{{ simulatedLiveMatch().teams.away.name | slice:0:3 }}</span>
+          </div>
+        </div>
+        <div class="spotlight-footer font-label-caps">
+          Group Stage Spotlight
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View Sub-tabs Selector -->
+  <div class="view-tabs">
+    <button class="tab-chip font-label-caps" [class.active]="activeTab() === 'daily'" (click)="activeTab.set('daily')">
+      Daily Focus
+    </button>
+    <button class="tab-chip font-label-caps" [class.active]="activeTab() === 'calendar'"
+      (click)="activeTab.set('calendar')">
+      Full Calendar
+    </button>
+  </div>
+
+  @if (activeTab() === 'daily') {
+  <!-- DAILY FOCUS SECTION -->
+
+  <!-- Horizontal Dates Scroller -->
+  <div #datesScroller class="dates-scroller no-scrollbar">
+    @for (date of availableDates(); track date) {
+    <button class="date-chip" [class.selected]="selectedDate() === date" [attr.data-date]="date"
+      (click)="selectedDate.set(date)">
+      <span class="date-month font-label-caps">{{ date | date:'MMM' }}</span>
+      <span class="date-day font-score-display">{{ date | date:'dd' }}</span>
+    </button>
+    }
+  </div>
+
+  <!-- Status Filter Chips -->
+  <div class="filter-chips">
+    <button class="chip font-label-caps" [class.active]="statusFilter() === 'ALL'"
+      (click)="statusFilter.set('ALL')">ALL</button>
+    <button class="chip font-label-caps" [class.active]="statusFilter() === 'LIVE'"
+      (click)="statusFilter.set('LIVE')">LIVE</button>
+    <button class="chip font-label-caps" [class.active]="statusFilter() === 'FINISHED'"
+      (click)="statusFilter.set('FINISHED')">FINISHED</button>
+  </div>
+
+  <!-- Matches List -->
+  <div class="matches-list">
+    @if (filteredMatches().length === 0) {
+    <p class="empty-state font-label-caps">No matches match this filter.</p>
+    } @else {
+    @for (match of filteredMatches(); track match.fixture.id) {
+    <div class="glass-card match-row-card" [class.disabled-row]="match.fixture.status.short === 'NS'"
+      (click)="match.fixture.status.short !== 'NS' ? openMatchDetails(match) : null">
+
+      <div class="teams-block">
+        <!-- Home -->
+        <div class="team-line">
+          <img [src]="getFlag(match.teams.home.id)" [alt]="match.teams.home.name" class="team-badge" />
+          <span class="font-body-md team-name">{{ match.teams.home.name }}</span>
+          @if (match.fixture.status.short !== 'NS') {
+          <span class="team-score font-score-display">{{ match.goals.home }}</span>
+          }
+        </div>
+
+        <!-- Away -->
+        <div class="team-line">
+          <img [src]="getFlag(match.teams.away.id)" [alt]="match.teams.away.name" class="team-badge" />
+          <span class="font-body-md team-name">{{ match.teams.away.name }}</span>
+          @if (match.fixture.status.short !== 'NS') {
+          <span class="team-score font-score-display">{{ match.goals.away }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="divider-line"></div>
+
+      <div class="status-block">
+        @if (match.fixture.status.short === 'FT') {
+        <span class="status-lbl finished font-label-caps">FT</span>
+        <span class="status-sub font-label-caps">Final</span>
+        } @else if (match.fixture.status.short === 'NS') {
+        <span class="status-lbl upcoming font-score-display">{{ match.fixture.date | date:'HH:mm' }}</span>
+        <span class="status-sub font-label-caps">Upcoming</span>
+        } @else {
+        <span class="status-lbl live font-score-display pulse-red">{{ match.fixture.status.elapsed }}'</span>
+        <span class="status-sub live font-label-caps">Live</span>
+        }
+      </div>
+    </div>
+    }
+    }
+  </div>
+  } @else {
+  <!-- FULL CALENDAR SECTION -->
+  <div class="calendar-list">
+    @for (group of availableDates(); track group) {
+    <div class="calendar-group">
+      <h3 class="calendar-date-header font-headline-md">{{ formatDateHeader(group) }}</h3>
+
+      <div class="matches-list">
+        @for (match of matchesByDate()[group]; track match.fixture.id) {
+        <div class="glass-card match-row-card" [class.disabled-row]="match.fixture.status.short === 'NS'"
+          (click)="match.fixture.status.short !== 'NS' ? openMatchDetails(match) : null">
+
+          <div class="teams-block">
+            <div class="team-line">
+              <img [src]="match.teams.home.logo" [alt]="match.teams.home.name" class="team-badge" />
+              <span class="font-body-md team-name">{{ match.teams.home.name }}</span>
+              @if (match.fixture.status.short !== 'NS') {
+              <span class="team-score font-score-display">{{ match.goals.home }}</span>
+              }
+            </div>
+            <div class="team-line">
+              <img [src]="match.teams.away.logo" [alt]="match.teams.away.name" class="team-badge" />
+              <span class="font-body-md team-name">{{ match.teams.away.name }}</span>
+              @if (match.fixture.status.short !== 'NS') {
+              <span class="team-score font-score-display">{{ match.goals.away }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="divider-line"></div>
+
+          <div class="status-block">
+            @if (match.fixture.status.short === 'FT') {
+            <span class="status-lbl finished font-label-caps">FT</span>
+            } @else if (match.fixture.status.short === 'NS') {
+            <span class="status-lbl upcoming font-score-display">{{ match.fixture.date | date:'HH:mm' }}</span>
+            } @else {
+            <span class="status-lbl live font-score-display pulse-red">{{ match.fixture.status.elapsed }}'</span>
+            }
+            <span class="status-sub font-label-caps">{{ match.league.round | slice:0:12 }}</span>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- Match Details Modal Bottom Sheet -->
+  <div class="modal-backdrop" [class.active]="isModalActive()" (click)="closeModal()"></div>
+
+  <div class="bottom-sheet" [class.active]="isModalActive()">
+    @if (selectedMatch()) {
+    <div class="modal-sticky-header">
+      <div class="drag-handle"></div>
+      <div class="modal-header-content">
+        <div>
+          <h2 class="font-headline-md modal-team-title">
+            {{ selectedMatch()?.teams.home.name }} vs {{ selectedMatch()?.teams.away.name }}
+          </h2>
+          <p class="font-body-md modal-subtitle">
+            @if (selectedMatch()?.fixture.status.short === 'FT') {
+            FT • Final Score
+            } @else {
+            Live • {{ selectedMatch()?.fixture.status.elapsed }}' minute
+            }
+          </p>
+        </div>
+        <button class="close-modal-btn" (click)="closeModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Tabs in Modal -->
+      <div class="modal-nav-tabs">
+        <button class="modal-tab-btn font-label-caps" [class.active]="modalTab() === 'timeline'"
+          (click)="modalTab.set('timeline')">
+          Timeline
+        </button>
+        <button class="modal-tab-btn font-label-caps" [class.active]="modalTab() === 'stats'"
+          (click)="modalTab.set('stats')">
+          Stats
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-scroll-content no-scrollbar">
+      @if (isModalLoading()) {
+      <div class="modal-loading">
+        <div class="modal-spinner"></div>
+        <p class="font-label-caps">Loading Details...</p>
+      </div>
+      } @else {
+
+      @if (modalTab() === 'timeline') {
+      <!-- Timeline Tab -->
+      <div class="timeline-stack">
+        @if (detailedMatch()?.events?.length === 0) {
+        <p class="empty-state font-label-caps">No matches key events recorded.</p>
+        } @else {
+        @for (event of detailedMatch()?.events; track $index) {
+        <div class="timeline-item">
+          <div class="timeline-left">
+            <span class="time font-score-display">{{ event.time.elapsed }}'</span>
+            <div class="line"></div>
+          </div>
+          <div class="timeline-right glass-card">
+            <div class="event-type-icon-wrapper" [class]="getEventClass(event.type, event.detail)">
+              <span class="material-symbols-outlined event-icon">
+                {{ getEventIcon(event.type) }}
+              </span>
+            </div>
+            <div class="event-info">
+              <span class="font-label-caps event-team-tag">{{ event.team.name }}</span>
+              <p class="font-body-md event-text">
+                <strong>{{ event.player.name }}</strong>
+                {{ event.type === 'Goal' ? 'scores!' : (event.type === 'subst' ? 'replaced by ' + event.assist.name :
+                event.detail) }}
+              </p>
+            </div>
+          </div>
+        </div>
+        }
+        }
+      </div>
+      } @else {
+      <!-- Stats Tab -->
+      <div class="stats-stack">
+        @if (!detailedMatch()?.statistics || detailedMatch()?.statistics.length === 0) {
+        <!-- Fallback stats if not provided -->
+        <div class="stat-progress-item">
+          <div class="stat-meta font-label-caps">
+            <span>50%</span>
+            <span class="label">Possession</span>
+            <span>50%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-fill" style="width: 50%"></div>
+          </div>
+        </div>
+        <div class="stat-progress-item">
+          <div class="stat-meta font-label-caps">
+            <span>10</span>
+            <span class="label">Shots</span>
+            <span>10</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-fill" style="width: 50%"></div>
+          </div>
+        </div>
+        } @else {
+        @for (stat of detailedMatch()?.statistics; track stat.type) {
+        <div class="stat-progress-item">
+          <div class="stat-meta font-label-caps">
+            <span>{{ stat.home }}</span>
+            <span class="label">{{ stat.type }}</span>
+            <span>{{ stat.away }}</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-fill" [style.width.%]="getStatRatio(stat.home, stat.away)"></div>
+          </div>
+        </div>
+        }
+        }
+      </div>
+      }
+
+      }
+    </div>
+    }
+  </div>
+
+</div>

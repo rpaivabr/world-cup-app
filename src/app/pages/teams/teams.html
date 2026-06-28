@@ -1,0 +1,124 @@
+<div class="teams-container">
+  <!-- Header Title -->
+  <div class="page-header">
+    <h2 class="font-headline-md header-title">Team Rankings</h2>
+  </div>
+
+  @if (isLoading()) {
+  <div class="loading-state">
+    <div class="loading-spinner"></div>
+    <p class="font-label-caps">Loading Rankings...</p>
+  </div>
+  } @else {
+  <!-- Rankings Table -->
+  <div class="rankings-list">
+    <!-- Headers -->
+    <div class="rank-header font-label-caps">
+      <span class="col-rk">Rk</span>
+      <span class="col-nation">Nation</span>
+      <span class="col-round text-right">Round</span>
+    </div>
+
+    <!-- Team Row Item -->
+    @for (standing of overallStandings(); track standing.team.id) {
+    <div class="glass-card team-row" (click)="selectTeam(standing.team)">
+      <span class="font-score-display rank-number" [class.top-rank]="standing.rk <= 4">
+        {{ getOrdinal(standing.rk) }}
+      </span>
+      <div class="team-logo-wrapper">
+        <img [src]="getFlag(standing.team.id)" [alt]="standing.team.name" class="team-logo" />
+      </div>
+      <div class="team-info">
+        <h3 class="font-body-md team-name">{{ standing.team.name }}</h3>
+      </div>
+      <span class="col-round font-label-caps text-right text-primary-fixed font-bold">
+        {{ standing.displayRound }}
+      </span>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- Contextual Match Detail Bottom Sheet Modal -->
+  <div class="modal-backdrop" [class.active]="isModalActive()" (click)="closeModal()"></div>
+
+  <div class="bottom-sheet" [class.active]="isModalActive()">
+    @if (selectedTeam()) {
+    <div class="modal-sticky-header">
+      <div class="drag-handle"></div>
+      <div class="modal-header-content">
+        <div>
+          <h2 class="font-headline-md modal-team-title">{{ selectedTeam()?.name }}</h2>
+          <p class="font-body-md modal-subtitle">Fixture Schedule & Results</p>
+        </div>
+        <button class="close-modal-btn" (click)="closeModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-scroll-content no-scrollbar">
+      @if (teamMatches().length === 0) {
+      <p class="empty-state font-label-caps">No matches found for this nation.</p>
+      } @else {
+      <div class="matches-stack">
+        @for (match of teamMatches(); track match.fixture.id) {
+        <div class="glass-card match-schedule-card"
+          [class.live-border]="match.fixture.status.short === 'LIVE' || match.fixture.status.short === '1H' || match.fixture.status.short === '2H' || match.fixture.status.short === 'HT'">
+          <div class="match-card-header font-label-caps">
+            <span>{{ formatDate(match.fixture.date) }} • {{ match.league.round }}</span>
+
+            @if (match.fixture.status.short === 'FT') {
+            <span class="status-badge finished">Finished</span>
+            } @else if (match.fixture.status.short === 'NS') {
+            <span class="status-badge upcoming">{{ match.fixture.date | date:'HH:mm' }}</span>
+            } @else {
+            <div class="live-status-indicator">
+              <span class="live-dot pulse-red"></span>
+              <span class="status-badge live">{{ match.fixture.status.elapsed }}' LIVE</span>
+            </div>
+            }
+          </div>
+
+          <div class="match-card-teams">
+            <!-- Home Team -->
+            <div class="team-block" [class.winner]="match.fixture.status.short === 'FT' && match.teams.home.winner">
+              <img [src]="getFlag(match.teams.home.id)" [alt]="match.teams.home.name" class="team-badge" />
+              <span class="font-label-caps">{{ match.teams.home.name | slice:0:3 }}</span>
+            </div>
+
+            <!-- Center Score/VS -->
+            <div class="score-block">
+              @if (match.fixture.status.short === 'NS') {
+              <span class="vs-text">VS</span>
+              } @else {
+              <span class="score-display font-score-display" [class.live-text]="match.fixture.status.short !== 'FT'">
+                {{ match.goals.home }} - {{ match.goals.away }}
+              </span>
+              }
+            </div>
+
+            <!-- Away Team -->
+            <div class="team-block" [class.winner]="match.fixture.status.short === 'FT' && match.teams.away.winner">
+              <img [src]="getFlag(match.teams.away.id)" [alt]="match.teams.away.name" class="team-badge" />
+              <span class="font-label-caps">{{ match.teams.away.name | slice:0:3 }}</span>
+            </div>
+          </div>
+
+          <div class="match-card-footer font-body-md">
+            <span>{{ match.fixture.venue.name }} • {{ match.fixture.venue.city }}</span>
+          </div>
+        </div>
+        }
+      </div>
+      }
+    </div>
+
+    <!-- <div class="modal-footer-action">
+      <button class="action-btn font-headline-md">
+        Get Tickets for {{ selectedTeam()?.name }}
+      </button>
+    </div> -->
+    }
+  </div>
+</div>

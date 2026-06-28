@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Matches } from './matches';
+import Matches from './matches';
 
 describe('Matches', () => {
   let component: Matches;

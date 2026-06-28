@@ -1,5 +1,228 @@
-@if (api.standings.isLoading()) {
-<p>Carregando...</p>
-} @else {
-<pre>{{ api.standings.value() | json }}</pre>
-}
+<div class="standings-container">
+
+  <!-- Standings Sub-navigation Tabs -->
+  <div class="standings-tabs">
+    <button class="tab-chip font-label-caps" [class.active]="activeTab() === 'groups'"
+      (click)="activeTab.set('groups')">
+      Groups
+    </button>
+    <button class="tab-chip font-label-caps" [class.active]="activeTab() === 'knockout'"
+      (click)="activeTab.set('knockout')">
+      Knockout
+    </button>
+    <button class="tab-chip font-label-caps" [class.active]="activeTab() === 'brackets'"
+      (click)="activeTab.set('brackets')">
+      Brackets
+    </button>
+  </div>
+
+  @if (isLoading()) {
+  <div class="loading-state">
+    <div class="loading-spinner"></div>
+    <p class="font-label-caps">Loading Standings...</p>
+  </div>
+  } @else {
+
+  @if (activeTab() === 'groups') {
+  <!-- GROUPS VIEW -->
+
+  <!-- Group Select Chip Bar -->
+  <div class="group-select-bar no-scrollbar">
+    @for (name of groupNames(); track name; let idx = $index) {
+    <button class="group-chip font-label-caps" [class.active]="selectedGroupIndex() === idx"
+      (click)="selectedGroupIndex.set(idx)">
+      {{ name | slice:6:7 }}
+    </button>
+    }
+  </div>
+
+  <!-- Group Standing Table -->
+  <div class="group-card glass-card">
+    <h3 class="font-headline-md group-title">{{ groupNames()[selectedGroupIndex()] }}</h3>
+
+    <div class="table-container no-scrollbar">
+      <table class="standings-table">
+        <thead>
+          <tr class="font-label-caps">
+            <th class="col-pos">Pos</th>
+            <th class="col-team">Team</th>
+            <th class="col-stat">MP</th>
+            <th class="col-stat">W</th>
+            <th class="col-stat">D</th>
+            <th class="col-stat">L</th>
+            <th class="col-stat">GD</th>
+            <th class="col-stat pts text-primary-fixed">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (team of selectedGroup(); track team.team.id; let idx = $index) {
+          <tr class="table-row">
+            <td class="col-pos font-score-display" [class.qualify]="idx < 2">{{ idx + 1 }}</td>
+            <td class="col-team">
+              <div class="team-meta">
+                <img [src]="getFlag(team.team.id)" [alt]="team.team.name" class="team-logo" />
+                <span class="font-body-md text-primary">{{ team.team.name }}</span>
+              </div>
+            </td>
+            <td class="col-stat font-label-caps">{{ team.all?.played || 0 }}</td>
+            <td class="col-stat font-label-caps">{{ team.all?.win || 0 }}</td>
+            <td class="col-stat font-label-caps">{{ team.all?.draw || 0 }}</td>
+            <td class="col-stat font-label-caps">{{ team.all?.lose || 0 }}</td>
+            <td class="col-stat font-label-caps" [class.positive]="team.goalsDiff > 0"
+              [class.negative]="team.goalsDiff < 0">
+              {{ team.goalsDiff > 0 ? '+' : '' }}{{ team.goalsDiff }}
+            </td>
+            <td class="col-stat pts font-label-caps font-bold">{{ team.points }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  } @else if (activeTab() === 'knockout') {
+  <!-- KNOCKOUT VIEW -->
+  <div class="knockout-list">
+    @for (round of knockoutRounds; track round.name) {
+    <div class="knockout-round">
+      <h3 class="font-headline-md round-header">{{ round.name }}</h3>
+
+      <div class="knockout-matches-stack">
+        @for (match of round.matches; track match.id) {
+        <div class="glass-card knockout-match-card">
+          <div class="match-meta font-label-caps">
+            <span>{{ match.date }}</span>
+            <span class="status" [class.live]="match.status === 'LIVE'">{{ match.status === 'NS' ? 'Upcoming' :
+              'Finished' }}</span>
+          </div>
+
+          <div class="team-line"
+            [class.winner]="match.status === 'FT' && match.home.score !== null && match.home.score > (match.away.score || 0)">
+            <div class="team-info">
+              @if (match.home.logo) {
+              <img [src]="match.home.logo" [alt]="match.home.name" class="team-logo" />
+              }
+              <span class="font-body-md">{{ match.home.name }}</span>
+            </div>
+            @if (match.status === 'FT') {
+            <span class="score font-score-display">{{ match.home.score }}</span>
+            }
+          </div>
+
+          <div class="team-line"
+            [class.winner]="match.status === 'FT' && match.away.score !== null && match.away.score > (match.home.score || 0)">
+            <div class="team-info">
+              @if (match.away.logo) {
+              <img [src]="match.away.logo" [alt]="match.away.name" class="team-logo" />
+              }
+              <span class="font-body-md">{{ match.away.name }}</span>
+            </div>
+            @if (match.status === 'FT') {
+            <span class="score font-score-display">{{ match.away.score }}</span>
+            }
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+    }
+  </div>
+
+  } @else {
+  <!-- BRACKETS CANVAS / GRID VIEW -->
+  <div class="bracket-canvas-wrapper no-scrollbar">
+    <div class="bracket-canvas">
+
+      <!-- Round of 16 -->
+      <div class="bracket-column round-r16">
+        <div class="column-title font-label-caps">Round of 16</div>
+        <div class="column-matches">
+          @for (match of knockoutRounds[0].matches; track match.id) {
+          <div class="glass-card mini-bracket-card">
+            <div class="bracket-team"
+              [class.winner]="match.home.score !== null && match.home.score > (match.away.score || 0)">
+              <span class="code font-label-caps">{{ match.home.code }}</span>
+              <span class="score font-score-display">{{ match.home.score }}</span>
+            </div>
+            <div class="bracket-team"
+              [class.winner]="match.away.score !== null && match.away.score > (match.home.score || 0)">
+              <span class="code font-label-caps">{{ match.away.code }}</span>
+              <span class="score font-score-display">{{ match.away.score }}</span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+
+      <!-- Quarter-Finals -->
+      <div class="bracket-column round-qf">
+        <div class="column-title font-label-caps">Quarter-Finals</div>
+        <div class="column-matches">
+          @for (match of knockoutRounds[1].matches; track match.id) {
+          <div class="glass-card mini-bracket-card">
+            <div class="bracket-team"
+              [class.winner]="match.home.score !== null && match.home.score > (match.away.score || 0)">
+              <span class="code font-label-caps">{{ match.home.code }}</span>
+              <span class="score font-score-display">{{ match.home.score !== null ? match.home.score : '-' }}</span>
+            </div>
+            <div class="bracket-team"
+              [class.winner]="match.away.score !== null && match.away.score > (match.home.score || 0)">
+              <span class="code font-label-caps">{{ match.away.code }}</span>
+              <span class="score font-score-display">{{ match.away.score !== null ? match.away.score : '-' }}</span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+
+      <!-- Semi-Finals -->
+      <div class="bracket-column round-sf">
+        <div class="column-title font-label-caps">Semi-Finals</div>
+        <div class="column-matches">
+          @for (match of knockoutRounds[2].matches; track match.id) {
+          <div class="glass-card mini-bracket-card">
+            <div class="bracket-team"
+              [class.winner]="match.home.score !== null && match.home.score > (match.away.score || 0)">
+              <span class="code font-label-caps">{{ match.home.code }}</span>
+              <span class="score font-score-display">{{ match.home.score !== null ? match.home.score : '-' }}</span>
+            </div>
+            <div class="bracket-team"
+              [class.winner]="match.away.score !== null && match.away.score > (match.home.score || 0)">
+              <span class="code font-label-caps">{{ match.away.code }}</span>
+              <span class="score font-score-display">{{ match.away.score !== null ? match.away.score : '-' }}</span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+
+      <!-- Final -->
+      <div class="bracket-column round-f">
+        <div class="column-title font-label-caps">Final</div>
+        <div class="column-matches">
+          @for (match of knockoutRounds[3].matches; track match.id) {
+          <div class="final-trophy-icon font-primary-fixed">
+            <span class="material-symbols-outlined">trophy</span>
+          </div>
+          <div class="glass-card mini-bracket-card final-card">
+            <div class="bracket-team"
+              [class.winner]="match.home.score !== null && match.home.score > (match.away.score || 0)">
+              <span class="code font-label-caps">{{ match.home.code }}</span>
+              <span class="score font-score-display">{{ match.home.score !== null ? match.home.score : '-' }}</span>
+            </div>
+            <div class="bracket-team"
+              [class.winner]="match.away.score !== null && match.away.score > (match.home.score || 0)">
+              <span class="code font-label-caps">{{ match.away.code }}</span>
+              <span class="score font-score-display">{{ match.away.score !== null ? match.away.score : '-' }}</span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+
+    </div>
+  </div>
+  }
+
+  }
+</div>

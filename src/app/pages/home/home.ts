@@ -27,7 +27,6 @@ export default class Home {
   protected readonly todayMatches = computed(() => this.matchesByDate()[this.dateSelected()] || []);
 
   getFlag(id: number): string {
-    console.log(this.teams())
     const team = this.teams().find(t => t.id === id);
     if (team) {
       return `https://api.fifa.com/api/v3/picture/flags-sq-1/${team.code}`;

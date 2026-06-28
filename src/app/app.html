@@ -1,6 +1,34 @@
-<nav>
-  <a routerLink="home">Home</a>
-  <a routerLink="matches">Matches</a>
-  <a routerLink="standings">Standings</a>
+<!-- Top App Bar -->
+<header class="top-app-bar">
+  <div class="header-left">
+    <span class="material-symbols-outlined header-icon">sports_soccer</span>
+    <h1 class="app-branding">WC26</h1>
+  </div>
+  <div class="header-right">
+    <span class="material-symbols-outlined header-icon relative">
+      notifications
+      <span class="notification-badge"></span>
+    </span>
+  </div>
+</header>
+
+<!-- Main Page Router Content -->
+<main class="app-main-content hero-gradient">
+  <router-outlet />
+</main>
+
+<!-- Floating Bottom Navigation Bar -->
+<nav class="bottom-nav">
+  <a routerLink="/matches" routerLinkActive="active" class="nav-item">
+    <span class="material-symbols-outlined nav-icon">sports_soccer</span>
+    <span class="nav-label">Matches</span>
+  </a>
+  <a routerLink="/standings" routerLinkActive="active" class="nav-item">
+    <span class="material-symbols-outlined nav-icon">leaderboard</span>
+    <span class="nav-label">Standings</span>
+  </a>
+  <a routerLink="/teams" routerLinkActive="active" class="nav-item">
+    <span class="material-symbols-outlined nav-icon">groups</span>
+    <span class="nav-label">Teams</span>
+  </a>
 </nav>
-<router-outlet />
